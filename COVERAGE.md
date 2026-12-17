@@ -22,6 +22,12 @@
 | CASE_WEB_573_14 | Web | 错误明细错误原因单选与筛选（T-12） | `tests/web/test_shuling_573_admin.py` | `test_t12_error_detail_single_reason_filter` | 待人工验证 | 2026-11-26 |
 | CASE_WEB_573_15 | Web | 题库 1280×720 表头对齐与横向滚动（T-19） | `tests/web/test_shuling_573_admin.py` | `test_t19_question_bank_1280_alignment` | 待人工验证 | 2026-11-26 |
 | CASE_WEB_573_16 | Web | 切换错误分类重置错误原因（T-20） | `tests/web/test_shuling_573_admin.py` | `test_t20_error_category_switch_resets_reason` | 待人工验证 | 2026-11-26 |
+| CASE_WEB_575_01 | Web | 音频库待处理任务显示查看题目（T-06） | `tests/web/test_shuling_575_admin.py` | `test_t06_pending_audio_task_shows_view_question` | 待人工验证 | 2026-12-17 |
+| CASE_WEB_575_02 | Web | AI 审查报告多轮节点与数字排查（T-17） | `tests/web/test_shuling_575_admin.py` | `test_t17_ai_audit_report_multi_round_nodes` | 待人工验证 | 2026-12-17 |
+| CASE_WEB_575_03 | Web | 答案附件浮窗与下载（T-21） | `tests/web/test_shuling_575_admin.py` | `test_t21_answer_attachment_modal_and_download` | 待人工验证 | 2026-12-17 |
+| CASE_WEB_575_04 | Web | 答案附件无删除入口（T-22） | `tests/web/test_shuling_575_admin.py` | `test_t22_answer_attachment_has_no_delete_entry` | 待人工验证 | 2026-12-17 |
+| CASE_WEB_575_05 | Web | 工作台标签列表接口失败占位（T-24） | `tests/web/test_shuling_575_admin.py` | `test_t24_workbench_label_api_failure_shows_placeholder` | 待人工验证 | 2026-12-17 |
+| CASE_WEB_575_06 | Web | AI 审查错误明细一级+二级筛选重置（T-39） | `tests/web/test_shuling_575_admin.py` | `test_t39_error_detail_level1_level2_filter_reset` | 待人工验证 | 2026-12-17 |
 
 状态取值：已入库 / 待人工验证 / 已废弃。
 
