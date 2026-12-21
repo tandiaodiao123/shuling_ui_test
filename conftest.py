@@ -9,7 +9,7 @@ from config import (
     MERCHANT_HOME_URL,
     MERCHANT_STATE_FILE,
 )
-from utils.merchant_auth import ensure_merchant_logged_in
+from utils.merchant_auth import dismiss_merchant_onboarding, ensure_merchant_logged_in
 
 # 首屏较慢，且会先跳 app.htm 再跳 chat.htm；networkidle 因长轮询永不静默
 LOAD_TIMEOUT = 60000
@@ -80,6 +80,7 @@ def merchant_page() -> Page:
 
         pg.goto(MERCHANT_HOME_URL, wait_until="domcontentloaded", timeout=LOAD_TIMEOUT)
         relogged = ensure_merchant_logged_in(pg)
+        dismiss_merchant_onboarding(pg)
         if relogged or storage is None:
             context.storage_state(path=MERCHANT_STATE_FILE)
 

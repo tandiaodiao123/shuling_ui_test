@@ -5,7 +5,7 @@ import os
 from playwright.sync_api import sync_playwright
 
 from config import HEADLESS, MERCHANT_STATE_FILE
-from utils.merchant_auth import login_merchant
+from utils.merchant_auth import dismiss_merchant_onboarding, login_merchant
 
 
 def main():
@@ -20,6 +20,7 @@ def main():
 
         login_merchant(page)
         print(f"✅ 已进入商家后台: {page.url}")
+        dismiss_merchant_onboarding(page)
 
         context.storage_state(path=MERCHANT_STATE_FILE)
         print(f"✅ 登录状态已保存到 {MERCHANT_STATE_FILE}")

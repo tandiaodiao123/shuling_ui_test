@@ -59,3 +59,22 @@ def open_merchant_home(page: Page) -> None:
     """打开商家后台首页，必要时自动登录。"""
     page.goto(MERCHANT_HOME_URL, wait_until="domcontentloaded", timeout=LOGIN_TIMEOUT)
     ensure_merchant_logged_in(page)
+
+
+def dismiss_merchant_onboarding(page: Page) -> None:
+    """关闭商家后台新手引导/账户管理提示，避免遮罩拦截点击。"""
+    tooltip = page.locator(".introjs-tooltip")
+    if tooltip.count():
+        know = tooltip.get_by_text("知道了", exact=True)
+        if know.count():
+            know.first.click()
+        else:
+            skip = page.locator(".introjs-skipbutton")
+            if skip.count():
+                skip.first.click()
+    # 引导可能有延时出现，若仍存在 overlay 再兜底关闭
+    overlay = page.locator(".introjs-overlay")
+    if overlay.count() and overlay.first.is_visible():
+        skip = page.locator(".introjs-skipbutton")
+        if skip.count():
+            skip.first.click()
