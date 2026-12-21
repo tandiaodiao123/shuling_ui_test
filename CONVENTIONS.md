@@ -80,6 +80,7 @@ workbench.wait_for_load_state("domcontentloaded")
 - 缺失时明确报错并提示人工执行 `save_state.py`，**不自动登录、不代填验证码**。
 - 禁止在代码、配置、注释、提交中出现 cookie、token、手机号、验证码。
 - `state.json` 不入库（见 `.gitignore`）。
+- 商家后台（daily）入口配置在 `config.py` 的 `MERCHANT_*`；测试账号/密码放仓库根目录 `.env`（已被 `.gitignore` 忽略，模板见 `.env.example`），禁止提交 `.env` 与 `state_merchant.json`。
 
 ## 6. 用例隔离
 
