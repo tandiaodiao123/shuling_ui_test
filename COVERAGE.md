@@ -28,6 +28,10 @@
 | CASE_WEB_575_04 | Web | 答案附件无删除入口（T-22） | `tests/web/test_shuling_575_admin.py` | `test_t22_answer_attachment_has_no_delete_entry` | 待人工验证 | 2026-12-17 |
 | CASE_WEB_575_05 | Web | 工作台标签列表接口失败占位（T-24） | `tests/web/test_shuling_575_admin.py` | `test_t24_workbench_label_api_failure_shows_placeholder` | 待人工验证 | 2026-12-17 |
 | CASE_WEB_575_06 | Web | AI 审查错误明细一级+二级筛选重置（T-39） | `tests/web/test_shuling_575_admin.py` | `test_t39_error_detail_level1_level2_filter_reset` | 待人工验证 | 2026-12-17 |
+| CASE_WEB_MERCHANT_01 | Web | 商家后台 daily 登录态与书链管理后台首页 | `tests/web/test_bookln_merchant.py` | `test_merchant_home_logged_in` | 待人工验证 | 2026-12-21 |
+| CASE_WEB_MERCHANT_02 | Web | T-20/T-33 功能设置班级/智慧作业本开关独立且取消不保存 | `tests/web/test_bookln_merchant.py` | `test_t20_t33_function_settings_class_workbook_switches` | 待人工验证 | 2026-12-21 |
+| CASE_WEB_MERCHANT_03 | Web | T-19 商家选题单元题目全选二次确认与取消/确认 | `tests/web/test_bookln_merchant.py` | `test_t19_merchant_unit_select_all_requires_confirm` | 待人工验证 | 2026-12-21 |
+| CASE_WEB_MERCHANT_04 | Web | T-34 单元全选受剩余题量上限拦截、不超选 | `tests/web/test_bookln_merchant.py` | `test_t34_unit_select_all_respects_remaining_quota` | 待人工验证 | 2026-12-21 |
 
 状态取值：已入库 / 待人工验证 / 已废弃。
 

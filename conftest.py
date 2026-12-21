@@ -2,7 +2,14 @@
 import os
 import pytest
 from playwright.sync_api import sync_playwright, Page, TimeoutError as PlaywrightTimeoutError
-from config import STATE_FILE, LOGIN_URL, HEADLESS
+from config import (
+    STATE_FILE,
+    LOGIN_URL,
+    HEADLESS,
+    MERCHANT_HOME_URL,
+    MERCHANT_STATE_FILE,
+)
+from utils.merchant_auth import ensure_merchant_logged_in
 
 # 首屏较慢，且会先跳 app.htm 再跳 chat.htm；networkidle 因长轮询永不静默
 LOAD_TIMEOUT = 60000
@@ -50,6 +57,31 @@ def page() -> Page:
             pg.wait_for_load_state("networkidle")
             context.storage_state(path=STATE_FILE)
             print(f"✅ 登录成功！状态已保存至 {STATE_FILE}")
+
+        yield pg
+
+        context.close()
+        browser.close()
+
+
+@pytest.fixture()
+def merchant_page() -> Page:
+    """书链管理后台（SaaS 商家后台 daily）函数级 page（独立 context）。
+
+    优先加载 state_merchant.json；缺失或失效时使用 .env/环境变量中的
+    商家后台测试账号自动登录，并刷新 state_merchant.json。
+    """
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=HEADLESS)
+        storage = MERCHANT_STATE_FILE if os.path.exists(MERCHANT_STATE_FILE) else None
+        context = browser.new_context(storage_state=storage)
+        pg = context.new_page()
+        pg.set_default_timeout(LOAD_TIMEOUT)
+
+        pg.goto(MERCHANT_HOME_URL, wait_until="domcontentloaded", timeout=LOAD_TIMEOUT)
+        relogged = ensure_merchant_logged_in(pg)
+        if relogged or storage is None:
+            context.storage_state(path=MERCHANT_STATE_FILE)
 
         yield pg
 

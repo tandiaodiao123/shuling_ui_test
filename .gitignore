@@ -25,7 +25,9 @@ venv/
 state.json
 state_merchant.json
 login_expired.png
+login_expired_merchant.png
 verify_state.png
+verify_merchant_state.png
 reports/
 screenshots/
 .pytest_cache/

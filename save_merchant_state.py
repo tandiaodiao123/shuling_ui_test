@@ -1,0 +1,31 @@
+# save_merchant_state.py
+"""使用 .env 中的商家后台测试账号自动登录，并保存商家后台登录态 state_merchant.json。"""
+import os
+
+from playwright.sync_api import sync_playwright
+
+from config import HEADLESS, MERCHANT_STATE_FILE
+from utils.merchant_auth import login_merchant
+
+
+def main():
+    if os.path.exists(MERCHANT_STATE_FILE):
+        os.remove(MERCHANT_STATE_FILE)
+        print(f"🗑️  已删除旧的 {MERCHANT_STATE_FILE}")
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=HEADLESS)
+        context = browser.new_context()
+        page = context.new_page()
+
+        login_merchant(page)
+        print(f"✅ 已进入商家后台: {page.url}")
+
+        context.storage_state(path=MERCHANT_STATE_FILE)
+        print(f"✅ 登录状态已保存到 {MERCHANT_STATE_FILE}")
+
+        browser.close()
+
+
+if __name__ == "__main__":
+    main()

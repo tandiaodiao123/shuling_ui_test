@@ -8,6 +8,7 @@ LOGIN_URL  = "https://www-daily.yuntim.com/bizmodule/bteamLogin/login.htm"
 # 商家后台（daily）登录入口；商家后台登录态与云协同分开保存
 MERCHANT_BASE_URL = "https://www-daily.bookln.cn"
 MERCHANT_LOGIN_URL = f"{MERCHANT_BASE_URL}/home/login.html"
+MERCHANT_HOME_URL = f"{MERCHANT_BASE_URL}/home.html"
 MERCHANT_STATE_FILE = "state_merchant.json"
 
 # 商家后台测试账号：账号/密码从仓库根目录 .env 或环境变量读取，

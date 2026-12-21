@@ -76,11 +76,12 @@ workbench.wait_for_load_state("domcontentloaded")
 
 ## 5. 登录态
 
-- `state.json` 由 `save_state.py` 人工登录生成；代码只引用 `config.STATE_FILE`。
-- 缺失时明确报错并提示人工执行 `save_state.py`，**不自动登录、不代填验证码**。
-- 禁止在代码、配置、注释、提交中出现 cookie、token、手机号、验证码。
+- 云协同 `state.json` 由 `save_state.py` 人工登录生成；代码只引用 `config.STATE_FILE`。
+- 云协同缺失时明确报错并提示人工执行 `save_state.py`，**不自动登录、不代填验证码**。
+- 禁止在代码、配置、注释、提交中出现 cookie、token、手机号、密码、验证码。
 - `state.json` 不入库（见 `.gitignore`）。
 - 商家后台（daily）入口配置在 `config.py` 的 `MERCHANT_*`；测试账号/密码放仓库根目录 `.env`（已被 `.gitignore` 忽略，模板见 `.env.example`），禁止提交 `.env` 与 `state_merchant.json`。
+- 商家后台 `state_merchant.json` 由 `save_merchant_state.py` 使用 `.env`/环境变量中的测试账号自动登录生成；`conftest.py` 的 `merchant_page` 缺失或失效时会自动重新登录并刷新该文件（2026-12-21 大喜明确提供账号密码用于自动化脚本）。测试正文不得出现明文账号密码。
 
 ## 6. 用例隔离
 
