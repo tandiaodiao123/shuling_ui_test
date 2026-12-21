@@ -218,3 +218,155 @@ def test_t34_unit_select_all_respects_remaining_quota(merchant_page: Page) -> No
     assert _stat_value(select_page, "剩余题量") == 0
     expect(select_page.get_by_text("已选中", exact=True)).to_have_count(10)
     expect(select_page.get_by_text("已选19题", exact=True)).to_have_count(0)
+
+
+def _unit_item(page: Page, unit_name: str):
+    """按单元标题定位目录中的折叠项。"""
+    return page.locator(".yt5-antd-collapse-item").filter(has_text=unit_name).first
+
+
+def _click_unit_select_all(page: Page, unit_name: str) -> None:
+    _unit_item(page, unit_name).get_by_text("单元题目全选", exact=True).click()
+
+
+def _confirm_dialog(page: Page):
+    dialog = page.locator("[role=dialog]").filter(has_text="确认全选单元题目").first
+    expect(dialog).to_be_visible(timeout=15000)
+    return dialog
+
+
+def _right_panel(page: Page):
+    return page.locator("aside").filter(has_text="本书已选择的题目").first
+
+
+# CASE_WEB_MERCHANT_05 / T-55：多单元/空单元/部分已选/重复确认/额度不足截断
+def test_t55_merchant_unit_select_all_multi_unit_and_partial(
+    merchant_page: Page,
+) -> None:
+    select_page = _open_merchant_select_page(merchant_page, HAPPY_BOOK_ID)
+    expect(_right_panel(select_page)).to_contain_text("暂无已选题目")
+
+    # T-55：逐单元核对目录与入口（卷一/卷二/卷三/卷4.1/卷4.2）
+    headers = [
+        t.strip()
+        for t in select_page.locator(".yt5-antd-collapse-header").all_inner_texts()
+    ]
+    assert len(headers) == 5, f"目录单元数量不符：{headers}"
+    for unit in ["卷一", "卷二", "卷三", "卷4.1", "卷4.2"]:
+        assert any(unit in h for h in headers), f"目录缺少单元入口：{unit}"
+
+    # T-55：0 题/空单元不弹确认框，提示「该单元暂无可选题目」，已选/剩余不变
+    for empty_unit in ["卷三", "卷4.2"]:
+        _click_unit_select_all(select_page, empty_unit)
+        expect(
+            select_page.get_by_text("该单元暂无可选题目", exact=True).first
+        ).to_be_visible(timeout=5000)
+        expect(
+            select_page.locator("[role=dialog]").filter(has_text="确认全选单元题目")
+        ).to_have_count(0)
+        assert _stat_value(select_page, "已选题量") == 0
+        assert _stat_value(select_page, "剩余题量") == 5
+
+    # T-55：已选部分题（手动点选 1 题）→ 已选 1 / 剩余 4，右侧列表 1 条
+    assert select_page.locator(".coord-box").count() == 4
+    select_page.locator(".coord-box").first.click()
+    expect(select_page.get_by_text("已选1题", exact=True).first).to_be_visible(
+        timeout=10000
+    )
+    assert _stat_value(select_page, "已选题量") == 1
+    assert _stat_value(select_page, "剩余题量") == 4
+    assert _right_panel(select_page).inner_text().count("题目ID：") == 1
+
+    # T-55：部分已选后确认卷一全选 → 合并为 4 题不重复，目录/右侧同步「已选4题」
+    _click_unit_select_all(select_page, "卷一")
+    dialog = _confirm_dialog(select_page)
+    assert "确认将「卷一」下全部 4 题选中？" in dialog.inner_text()
+    dialog.get_by_role("button", name="确认全选").click()
+    expect(dialog).to_be_hidden(timeout=10000)
+    expect(select_page.get_by_text("已选4题", exact=True)).to_have_count(
+        2, timeout=15000
+    )
+    assert _stat_value(select_page, "已选题量") == 4
+    assert _stat_value(select_page, "剩余题量") == 1
+    assert _right_panel(select_page).inner_text().count("题目ID：") == 4
+
+    # T-55：重复确认同一单元 → 不重复添加，仍为 4 题 / 剩余 1
+    _click_unit_select_all(select_page, "卷一")
+    dialog = _confirm_dialog(select_page)
+    dialog.get_by_role("button", name="确认全选").click()
+    expect(dialog).to_be_hidden(timeout=10000)
+    expect(select_page.get_by_text("已选4题", exact=True)).to_have_count(
+        2, timeout=10000
+    )
+    assert _stat_value(select_page, "已选题量") == 4
+    assert _stat_value(select_page, "剩余题量") == 1
+    assert _right_panel(select_page).inner_text().count("题目ID：") == 4
+
+    # T-55：多单元额度不足（卷二 15 题、剩余 1）→ 仅追加 1 题，提示剩余不足，不超选
+    _click_unit_select_all(select_page, "卷二")
+    dialog = _confirm_dialog(select_page)
+    assert "确认将「卷二」下全部 15 题选中？" in dialog.inner_text()
+    dialog.get_by_role("button", name="确认全选").click()
+    expect(dialog).to_be_hidden(timeout=10000)
+    expect(
+        select_page.get_by_text("剩余题量不足，无法继续选择", exact=True).first
+    ).to_be_visible(timeout=10000)
+    expect(select_page.get_by_text("已选4题", exact=True)).to_have_count(
+        2, timeout=10000
+    )
+    expect(select_page.get_by_text("已选1题", exact=True)).to_have_count(
+        2, timeout=10000
+    )
+    assert _stat_value(select_page, "已选题量") == 5
+    assert _stat_value(select_page, "剩余题量") == 0
+    assert _right_panel(select_page).inner_text().count("题目ID：") == 5
+
+    # T-55：剩余为 0 时确认另一个非空单元（卷4.1 8 题）→ 不新增，仍提示额度不足
+    _click_unit_select_all(select_page, "卷4.1")
+    dialog = _confirm_dialog(select_page)
+    assert "确认将「卷4.1」下全部 8 题选中？" in dialog.inner_text()
+    dialog.get_by_role("button", name="确认全选").click()
+    expect(dialog).to_be_hidden(timeout=10000)
+    expect(
+        select_page.get_by_text("剩余题量不足，无法继续选择", exact=True).first
+    ).to_be_visible(timeout=10000)
+    assert _stat_value(select_page, "已选题量") == 5
+    assert _stat_value(select_page, "剩余题量") == 0
+    assert _right_panel(select_page).inner_text().count("题目ID：") == 5
+
+
+# CASE_WEB_MERCHANT_06 / T-55：二次确认取消/关闭不改状态，取消后重进仍为初始态
+def test_t55_merchant_unit_select_all_cancel_close_and_reenter(
+    merchant_page: Page,
+) -> None:
+    select_page = _open_merchant_select_page(merchant_page, HAPPY_BOOK_ID)
+
+    # T-55：打开卷一二次确认后点取消，已选/剩余保持 0/5，无「已选 N 题」
+    _click_unit_select_all(select_page, "卷一")
+    dialog = _confirm_dialog(select_page)
+    assert "确认将「卷一」下全部 4 题选中？" in dialog.inner_text()
+    dialog.get_by_role("button", name="取 消").click()
+    expect(dialog).to_be_hidden(timeout=10000)
+    assert _stat_value(select_page, "已选题量") == 0
+    assert _stat_value(select_page, "剩余题量") == 5
+    expect(select_page.get_by_text(re.compile(r"已选\d+题"))).to_have_count(0)
+
+    # T-55：再次打开二次确认，用右上角关闭按钮关闭，状态仍不变
+    _click_unit_select_all(select_page, "卷一")
+    dialog = _confirm_dialog(select_page)
+    dialog.locator("button[aria-label=Close]").click()
+    expect(dialog).to_be_hidden(timeout=10000)
+    assert _stat_value(select_page, "已选题量") == 0
+    assert _stat_value(select_page, "剩余题量") == 5
+    expect(select_page.get_by_text(re.compile(r"已选\d+题"))).to_have_count(0)
+
+    # T-55：取消后关闭页面重新进入，仍为初始态且目录/入口完整
+    select_page.close()
+    reenter = _open_merchant_select_page(merchant_page, HAPPY_BOOK_ID)
+    assert _stat_value(reenter, "已选题量") == 0
+    assert _stat_value(reenter, "剩余题量") == 5
+    expect(reenter.get_by_text("暂无已选题目", exact=True)).to_be_visible(
+        timeout=10000
+    )
+    expect(reenter.get_by_text(re.compile(r"已选\d+题"))).to_have_count(0)
+    expect(reenter.locator(".yt5-antd-collapse-item")).to_have_count(5)

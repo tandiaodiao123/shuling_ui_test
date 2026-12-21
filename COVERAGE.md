@@ -32,6 +32,13 @@
 | CASE_WEB_MERCHANT_02 | Web | T-20/T-33 功能设置班级/智慧作业本开关独立且取消不保存 | `tests/web/test_bookln_merchant.py` | `test_t20_t33_function_settings_class_workbook_switches` | 待人工验证 | 2026-12-21 |
 | CASE_WEB_MERCHANT_03 | Web | T-19 单元题目全选二次确认/取消不选中/确认后整单元全选中（书 57322 卷一 4 题） | `tests/web/test_bookln_merchant.py` | `test_t19_merchant_unit_select_all_requires_confirm` | 待人工验证 | 2026-12-21 |
 | CASE_WEB_MERCHANT_04 | Web | T-34 剩余题量 10<单元 19 题，确认后按上限选 10 题并提示剩余不足（书 57332） | `tests/web/test_bookln_merchant.py` | `test_t34_unit_select_all_respects_remaining_quota` | 待人工验证 | 2026-12-21 |
+| CASE_WEB_MERCHANT_05 | Web | T-55 多单元/空单元/部分已选/重复确认/额度不足截断 | `tests/web/test_bookln_merchant.py` | `test_t55_merchant_unit_select_all_multi_unit_and_partial` | 待人工验证 | 2026-12-21 |
+| CASE_WEB_MERCHANT_06 | Web | T-55 二次确认取消/关闭不改状态，取消后重进 | `tests/web/test_bookln_merchant.py` | `test_t55_merchant_unit_select_all_cancel_close_and_reenter` | 待人工验证 | 2026-12-21 |
+| CASE_WEB_575_07 | Web | 音频库任务类型筛选回显/切换/重置与枚举唯一（T-46） | `tests/web/test_shuling_575_reverse_check.py` | `test_t46_audio_task_type_filter_selected_state_and_enum` | 待人工验证 | 2026-12-21 |
+| CASE_WEB_575_08 | Web | 内部审核状态筛选 value 唯一与 AI二审通过/驳回不串选（T-53） | `tests/web/test_shuling_575_reverse_check.py` | `test_t53_internal_status_filter_values_unique_and_no_cross_select` | 待人工验证 | 2026-12-21 |
+| CASE_WEB_575_09 | Web | 审核状态文案全页面统一（T-54） | `tests/web/test_shuling_575_reverse_check.py` | `test_t54_audit_status_wording_unified` | 待人工验证 | 2026-12-21 |
+| CASE_WEB_575_10 | Web | 题目 6911680 内部审核状态复核（T-49） | `tests/web/test_shuling_575_reverse_check.py` | `test_t49_question_6911680_internal_status_consistent` | 待人工验证 | 2026-12-21 |
+| CASE_WEB_575_11 | Web | 图书 57436 AI二审驳回弹窗数据/归类/空态/分页（T-50） | `tests/web/test_shuling_575_reverse_check.py` | `test_t50_book57436_ai_second_reject_dialog_data` | 待人工验证 | 2026-12-21 |
 
 状态取值：已入库 / 待人工验证 / 已废弃。
 
