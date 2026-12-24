@@ -19,6 +19,7 @@ from utils.question_detail_api import (
     WORKFLOW_STATUS_PROCESSING,
     QuestionDetailClient,
     WorkflowPollTimeout,
+    classify_terminal_state,
     extract_question_params,
     is_processing,
     sign_params,
@@ -43,6 +44,10 @@ class _StubClient(QuestionDetailClient):
         status = self._statuses.pop(0)
         if isinstance(status, Exception):
             raise status
+        if isinstance(status, dict):
+            detail = dict(status)
+            detail.setdefault("id", question_id)
+            return detail
         return {"workflowStatus": status, "id": question_id}
 
 
@@ -137,3 +142,97 @@ def test_wait_until_finished_retries_transient_network_error():
     assert "boom" in history[0]["error"]
     assert [entry["workflowStatus"] for entry in history] == [None, 1]
     assert sleeps == [30]
+
+
+def _detail(status=1, task_id=16780, final="success", node_states=None):
+    """构造与真实 queryDetailById.do 返回同形的精简详情。"""
+    node_states = node_states or {"script": "success", "tts": "success"}
+    return {
+        "workflowStatus": status,
+        "taskId": task_id,
+        "status": 1,
+        "sellerAuditStatus": 1,
+        "taskState": {
+            "explanationState": {
+                name: {"state": state, "errMsg": "合成失败" if state == "fail" else ""}
+                for name, state in node_states.items()
+            },
+            "finalState": {
+                "state": final,
+                "errMsg": "节点失败" if final == "fail" else "",
+            },
+        },
+    }
+
+
+def test_classify_terminal_state_success():
+    """finalState=success 且节点全部成功时归类 success。"""
+    summary = classify_terminal_state(_detail())
+    assert summary["outcome"] == "success"
+    assert summary["finalState"] == "success"
+    assert summary["failedNodes"] == []
+    assert summary["pendingNodes"] == []
+
+
+def test_classify_terminal_state_failed_node():
+    """非 5 但存在失败节点时归类 failed，不能当成功。"""
+    summary = classify_terminal_state(_detail(final="fail", node_states={"script": "success", "tts": "fail"}))
+    assert summary["outcome"] == "failed"
+    assert [item["node"] for item in summary["failedNodes"]] == ["tts"]
+    assert "合成失败" in summary["failedNodes"][0]["errMsg"]
+
+
+def test_classify_terminal_state_pending_nodes():
+    """非 5 但仍有 todo 节点时归类 pending，提示回 UI 核实。"""
+    summary = classify_terminal_state(_detail(final="", node_states={"script": "success", "tts": "todo"}))
+    assert summary["outcome"] == "pending"
+    assert [item["node"] for item in summary["pendingNodes"]] == ["tts"]
+
+
+def test_classify_terminal_state_unknown_without_task_state():
+    """无 taskState 时非 5 不能判成功，归类 unknown。"""
+    summary = classify_terminal_state({"workflowStatus": 1, "taskId": 16780})
+    assert summary["outcome"] == "unknown"
+
+
+def test_wait_ignores_stale_previous_task_id():
+    """接口仍返回触发前旧 taskId 时，即使非 5 也继续等待新任务落库。"""
+    client = _StubClient(
+        [
+            _detail(status=1, task_id=16779, final="success"),
+            _detail(status=5, task_id=16780, final=""),
+            _detail(status=1, task_id=16780, final="success"),
+        ]
+    )
+    sleeps = []
+    detail, history = client.wait_until_finished(
+        "8457",
+        "8457_1797819122000_FAECF7",
+        interval=30,
+        timeout=600,
+        previous_task_id="16779",
+        sleep=sleeps.append,
+    )
+    assert detail["taskId"] == 16780
+    assert [entry["taskId"] for entry in history] == [16779, 16780, 16780]
+    assert history[0].get("stale") is True
+    assert sleeps == [30, 60]
+
+
+def test_wait_raises_after_three_consecutive_network_errors():
+    """连续 3 次网络失败才中断，不无限重试。"""
+    client = _StubClient(
+        [
+            requests.ConnectionError("boom-1"),
+            requests.ConnectionError("boom-2"),
+            requests.ConnectionError("boom-3"),
+        ]
+    )
+    with pytest.raises(RuntimeError, match="连续 3 次"):
+        client.wait_until_finished(
+            "8457",
+            "8457_1797819122000_FAECF7",
+            interval=30,
+            timeout=600,
+            sleep=lambda seconds: None,
+        )

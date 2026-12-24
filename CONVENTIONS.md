@@ -128,11 +128,16 @@ pytest --collect-only -q
 
 ## 12. 异步任务（题目合成）状态验证
 
-- 题目生成 / 重新合成是异步长任务（可能 20 分钟左右），验证方式固定为：**UI 触发 + 接口轮询等待 + 终态回 UI 验收**；接口只用于等待与取证，不替代 UI 验证需求。
+完整流程、触发环节与终态判定表见 `docs/async_synthesis_test_flow.md`，本节只保留硬性约定。
+
+- 拿到测试点先给需要任务产出才能看到结果的条目标 `[合成依赖]`；同一测试点不拆成「触发」和「看结果」两条用例，等待是这条用例内部的步骤。
+- **触发环节固定在标准流水线第 3 步（Playwright MCP 实测）执行到「触发合成」动作时**：① 不带 `--wait` 查一次记录基线 `taskId` → ② UI 触发并截图弹窗 → ③ 接口轮询 → ④ 终态回 UI 验收。接口只用于等待与取证，不替代 UI 验证需求。
+- 题目生成 / 重新合成是异步长任务（可能 20 分钟左右），验证方式固定为：**UI 触发 + 接口轮询等待 + 终态回 UI 验收**。
 - 查询接口：`POST /aiExplainQuestion/queryDetailById.do`（`config.QUESTION_DETAIL_API_URL`），参数 `id`、`idSign`，外加 sign 生成的 `v` / `_nonce` / `_timestamp` / `_sign`；辅助实现见 `utils/question_detail_api.py`，命令行入口 `query_question_status.py`。
 - `id` / `idSign` 从题目编辑页地址栏 URL 提取（`page.url` / `location.href` → `extract_question_params`），`idSign` 原样使用，不手工拼接签名。
-- 判据：`workflowStatus == 5` 为处理中；非 5 为不在处理中。**非 5 不等于成功**，终态还需结合 `taskState` 各节点 `state=success` 与页面实际展示判断是否成功/失败。
-- 轮询：30 秒起、60 秒封顶、总超时 30 分钟，记录「时间戳 + workflowStatus」时间线；不挂 UI 等 20 分钟，不用固定 sleep。
+- 判据：`workflowStatus == 5` 为处理中；非 5 为不在处理中。**非 5 不等于成功**，终态还需结合 `taskState.finalState`、各节点 `state` / `errMsg` 与页面实际展示判断（helper 的 `classify_terminal_state` 给出 success / failed / pending / unknown）。
+- 轮询：30 秒起、60 秒封顶、总超时 30 分钟，记录「时间戳 + taskId + workflowStatus」时间线；不挂 UI 等 20 分钟，不用固定 sleep。`--wait` 必须传 `--previous-task-id`（触发前基线），旧 taskId 未变化时继续等待，避免新任务未落库就误判完成；用 `--json` + `--save-timeline` 留证。
 - 触发后先在 UI 看一次「任务正在生成中…」弹窗（处理节点、推送时间、刷新进度按钮）并截图；终态后回 UI 刷新，断言题目内容/状态并截图 + 留 network JSON（「刷新进度」按钮调用的即该接口）。
+- 排队时长与处理时长分开记录；等待超时先查任务后台状态/优先级，注明是否人工调过优先级，不直接当默认性能或产品失败。
 - 接口登录账号从 `.env` / 环境变量 `BOOKLN_API_ACCOUNT` / `BOOKLN_API_PASSWORD` 读取，禁止写入代码、报告与提交内容。
 - 表述区分：接口查到状态 ≠ 需求验证通过；轮询超时或失败记阻塞/缺陷，附状态时间线与证据。
