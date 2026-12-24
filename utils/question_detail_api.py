@@ -39,6 +39,7 @@ POLL_INTERVAL_SECONDS = 30
 POLL_MAX_INTERVAL_SECONDS = 60
 POLL_TIMEOUT_SECONDS = 30 * 60
 LOGIN_APP_TYPE = 3
+MAX_CONSECUTIVE_ERRORS = 3
 
 
 class WorkflowPollTimeout(TimeoutError):
@@ -170,17 +171,36 @@ class QuestionDetailClient:
         started = time.monotonic()
         history: list[dict[str, Any]] = []
         current_interval = interval
+        consecutive_errors = 0
         while True:
-            detail = self.query_detail(question_id, id_sign)
-            entry = {
-                "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                "workflowStatus": detail.get("workflowStatus"),
-            }
-            history.append(entry)
-            if on_status is not None:
-                on_status(entry)
-            if not is_processing(entry["workflowStatus"]):
-                return detail, history
+            try:
+                detail = self.query_detail(question_id, id_sign)
+            except requests.RequestException as exc:
+                # 网络抖动：记录并重试，连续失败达到上限才中断
+                consecutive_errors += 1
+                entry = {
+                    "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    "workflowStatus": None,
+                    "error": str(exc),
+                }
+                history.append(entry)
+                if on_status is not None:
+                    on_status(entry)
+                if consecutive_errors >= MAX_CONSECUTIVE_ERRORS:
+                    raise RuntimeError(
+                        f"轮询连续 {consecutive_errors} 次请求失败: {exc}"
+                    ) from exc
+            else:
+                consecutive_errors = 0
+                entry = {
+                    "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    "workflowStatus": detail.get("workflowStatus"),
+                }
+                history.append(entry)
+                if on_status is not None:
+                    on_status(entry)
+                if not is_processing(entry["workflowStatus"]):
+                    return detail, history
             elapsed = time.monotonic() - started
             if elapsed >= timeout:
                 raise WorkflowPollTimeout(

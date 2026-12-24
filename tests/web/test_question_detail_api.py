@@ -13,6 +13,7 @@
 import hashlib
 
 import pytest
+import requests
 
 from utils.question_detail_api import (
     WORKFLOW_STATUS_PROCESSING,
@@ -39,7 +40,10 @@ class _StubClient(QuestionDetailClient):
 
     def query_detail(self, question_id, id_sign):
         self.queries.append((question_id, id_sign))
-        return {"workflowStatus": self._statuses.pop(0), "id": question_id}
+        status = self._statuses.pop(0)
+        if isinstance(status, Exception):
+            raise status
+        return {"workflowStatus": status, "id": question_id}
 
 
 def test_extract_question_params_from_editor_url():
@@ -115,3 +119,21 @@ def test_wait_until_finished_raises_on_timeout():
             timeout=0,
             sleep=lambda seconds: None,
         )
+
+
+def test_wait_until_finished_retries_transient_network_error():
+    """单次网络抖动记录后继续轮询，恢复后正常返回终态。"""
+    client = _StubClient([requests.ConnectionError("boom"), 1])
+    sleeps = []
+    detail, history = client.wait_until_finished(
+        "8457",
+        "8457_1797819122000_FAECF7",
+        interval=30,
+        timeout=600,
+        sleep=sleeps.append,
+    )
+    assert detail["workflowStatus"] == 1
+    assert history[0]["workflowStatus"] is None
+    assert "boom" in history[0]["error"]
+    assert [entry["workflowStatus"] for entry in history] == [None, 1]
+    assert sleeps == [30]
