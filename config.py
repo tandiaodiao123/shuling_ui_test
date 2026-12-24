@@ -29,5 +29,15 @@ _load_local_env()
 MERCHANT_ACCOUNT = os.getenv("MERCHANT_ACCOUNT", "")
 MERCHANT_PASSWORD = os.getenv("MERCHANT_PASSWORD", "")
 
+# 题目合成状态查询接口（daily）；仅用于异步任务轮询/取证，需求验证仍以 UI 实测为准
+QUESTION_DETAIL_API_URL = os.getenv(
+    "QUESTION_DETAIL_API_URL",
+    "https://booklnboot-daily.bookln.cn/aiExplainQuestion/queryDetailById.do",
+)
+BOOKLN_API_LOGIN_URL = f"{MERCHANT_BASE_URL}/userservice/login.do"
+# 接口测试账号：同样从 .env / 环境变量读取，禁止写入代码、报告与提交内容
+BOOKLN_API_ACCOUNT = os.getenv("BOOKLN_API_ACCOUNT", "")
+BOOKLN_API_PASSWORD = os.getenv("BOOKLN_API_PASSWORD", "")
+
 # 有头/无头：本地默认有头，CI 传 HEADLESS=true 即无头
 HEADLESS = os.getenv("HEADLESS", "false").lower() == "true"

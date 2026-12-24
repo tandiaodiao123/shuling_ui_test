@@ -125,3 +125,14 @@ pytest --collect-only -q
 - 商家后台（daily）登录入口：`config.MERCHANT_LOGIN_URL`（`https://www-daily.bookln.cn/home/login.html`），登录态与云协同分开，走 `MERCHANT_STATE_FILE` 与既有 `utils/merchant_auth` / `conftest.merchant_page`，不另建登录机制、不写明文账号密码。
 - 商家侧涉及入口、筛选项、额度文案、弹窗、写操作等逐项点开核对，留页面截图 + 对应 network 证据；不以「元素存在」冒充验证通过。
 - 需求同时覆盖主站与商家时，两端分别记录账号角色、操作、实际结果与证据，不用一端通过替代另一端；报告与交接中明确标注「商家后台已实测」及账号角色、版本依据、证据位置。
+
+## 12. 异步任务（题目合成）状态验证
+
+- 题目生成 / 重新合成是异步长任务（可能 20 分钟左右），验证方式固定为：**UI 触发 + 接口轮询等待 + 终态回 UI 验收**；接口只用于等待与取证，不替代 UI 验证需求。
+- 查询接口：`POST /aiExplainQuestion/queryDetailById.do`（`config.QUESTION_DETAIL_API_URL`），参数 `id`、`idSign`，外加 sign 生成的 `v` / `_nonce` / `_timestamp` / `_sign`；辅助实现见 `utils/question_detail_api.py`，命令行入口 `query_question_status.py`。
+- `id` / `idSign` 从题目编辑页地址栏 URL 提取（`page.url` / `location.href` → `extract_question_params`），`idSign` 原样使用，不手工拼接签名。
+- 判据：`workflowStatus == 5` 为处理中；非 5 为不在处理中。**非 5 不等于成功**，终态还需结合 `taskState` 各节点 `state=success` 与页面实际展示判断是否成功/失败。
+- 轮询：30 秒起、60 秒封顶、总超时 30 分钟，记录「时间戳 + workflowStatus」时间线；不挂 UI 等 20 分钟，不用固定 sleep。
+- 触发后先在 UI 看一次「任务正在生成中…」弹窗（处理节点、推送时间、刷新进度按钮）并截图；终态后回 UI 刷新，断言题目内容/状态并截图 + 留 network JSON（「刷新进度」按钮调用的即该接口）。
+- 接口登录账号从 `.env` / 环境变量 `BOOKLN_API_ACCOUNT` / `BOOKLN_API_PASSWORD` 读取，禁止写入代码、报告与提交内容。
+- 表述区分：接口查到状态 ≠ 需求验证通过；轮询超时或失败记阻塞/缺陷，附状态时间线与证据。
