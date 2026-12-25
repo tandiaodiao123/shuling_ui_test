@@ -52,9 +52,13 @@ python scripts/open_h5.py
 pytest --collect-only -q
 ```
 
-Web / H5 共用仓库根目录 `.env`（模板见 `.env.example`）：
+Web / H5 配置来源为环境变量或仓库根目录 `.env`（`.env` 可选、不入库，模板见 `.env.example`）。
 
-- Web 商家后台/接口账号：`MERCHANT_ACCOUNT`、`MERCHANT_PASSWORD`、`BOOKLN_API_ACCOUNT`、`BOOKLN_API_PASSWORD`
-- H5 配置：`H5_*`（入口、登录态、移动端模拟、超时等）
+- **配置优先级**：环境变量 > 根目录 `.env`（存在时才加载）> `config.py` / `H5_UI_TEST/settings.py` 内置默认值。
+- **没有 `.env` 也能运行**：Web 入口 URL、商家后台 URL、题目详情接口地址、H5 入口/视口/UA/超时等非敏感默认值已经内置；默认/只读用例不依赖 `.env`。
+- **账号类凭据**：`MERCHANT_ACCOUNT`、`MERCHANT_PASSWORD`、`BOOKLN_API_ACCOUNT`、`BOOKLN_API_PASSWORD` 属于敏感数据，必须由运行环境提供——本地可复制 `.env.example` 为 `.env` 填写，或直接导出环境变量，CI 用 Secrets 注入；禁止写入代码、报告或提交。
+- **缺失时快速失败**：未提供商家后台或接口凭据时，相关功能会抛出缺项错误（`RuntimeError` / `MissingCredentialsError`），不会用假值/空账号继续执行。
+- **登录态不是配置**：Web 的 `state.json` / `state_merchant.json` 与 H5 的 `.auth/` 是运行时产物，需按 `WEB_UI_TEST/scripts/`、`H5_UI_TEST/scripts/` 生成；CI 可用 Secret 写入 `WEB_UI_TEST/state.json`，H5 登录态需预置或人工扫码刷新。
+- **H5 配置**：`H5_*`（入口、登录态、移动端模拟、超时等），可写在 `.env` 或环境变量中。
 
 Web 登录态维护脚本位于 `WEB_UI_TEST/scripts/`；H5 登录态维护脚本位于 `H5_UI_TEST/scripts/`，详细说明见 `H5_UI_TEST/README.md`。

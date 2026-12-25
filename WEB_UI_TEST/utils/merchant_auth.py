@@ -16,9 +16,9 @@ def login_merchant(page: Page) -> None:
     """使用 .env/环境变量中的商家后台测试账号自动登录，并等待首页出现。"""
     if not MERCHANT_ACCOUNT or not MERCHANT_PASSWORD:
         raise RuntimeError(
-            "缺少商家后台测试账号或密码：请在仓库根目录 .env 设置 "
-            "MERCHANT_ACCOUNT / MERCHANT_PASSWORD，或通过环境变量提供"
-            "（模板见 .env.example）"
+            "缺少商家后台测试账号或密码：请在仓库根目录 .env（可从 .env.example 复制）"
+            "或环境变量设置 MERCHANT_ACCOUNT / MERCHANT_PASSWORD"
+            "（CI 用 Secrets 注入环境变量；模板见 .env.example）"
         )
 
     page.goto(MERCHANT_LOGIN_URL, wait_until="domcontentloaded", timeout=LOGIN_TIMEOUT)

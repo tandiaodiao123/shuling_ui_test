@@ -92,6 +92,7 @@ workbench.wait_for_load_state("domcontentloaded")
 - 商家后台（daily）入口配置在 `config.py` 的 `MERCHANT_*`；测试账号/密码放仓库根目录 `.env`（已被 `.gitignore` 忽略，模板见 `.env.example`），禁止提交 `.env` 与 `state_merchant.json`。
 - 商家后台 `state_merchant.json` 由 `WEB_UI_TEST/scripts/save_merchant_state.py` 使用 `.env`/环境变量中的测试账号自动登录生成；`WEB_UI_TEST/conftest.py` 的 `merchant_page` 缺失或失效时会自动重新登录并刷新该文件（2026-12-21 大喜明确提供账号密码用于自动化脚本）。测试正文不得出现明文账号密码。
 - H5 登录态、移动端配置与根目录 `.env` 共用加载；H5 专属配置在 `H5_UI_TEST/settings.py`。
+- `.env` 是可选本地配置（不入库；模板 `.env.example`）；配置优先级为环境变量 > `.env` > `config.py`/`settings.py` 内置默认值。非敏感默认值已内置，没有 `.env` 也能运行默认/只读用例；`MERCHANT_*`/`BOOKLN_API_*` 等凭据缺失时，商家登录与题目详情接口必须快速失败并给出缺项错误，禁止用假值或空凭据兜底；CI 由 Secrets 注入环境变量或生成登录态文件。
 
 ## 6. 用例隔离
 

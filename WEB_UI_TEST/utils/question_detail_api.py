@@ -218,8 +218,9 @@ class QuestionDetailClient:
         """用 .env / 环境变量中的测试账号获取接口 cookie（不写死在代码里）。"""
         if not BOOKLN_API_ACCOUNT or not BOOKLN_API_PASSWORD:
             raise MissingCredentialsError(
-                "缺少接口登录账号或密码：请在仓库根目录 .env 设置 "
-                "BOOKLN_API_ACCOUNT / BOOKLN_API_PASSWORD，或通过环境变量提供"
+                "缺少接口登录账号或密码：请在仓库根目录 .env（可从 .env.example 复制）"
+                "或环境变量设置 BOOKLN_API_ACCOUNT / BOOKLN_API_PASSWORD"
+                "（CI 用 Secrets 注入环境变量）"
             )
         try:
             resp = self.session.post(
@@ -238,7 +239,7 @@ class QuestionDetailClient:
             raise LoginFailedError(f"接口登录请求失败: {exc}") from exc
         if not result.get("success"):
             raise LoginFailedError(
-                "接口登录失败，请确认 .env 中 BOOKLN_API_ACCOUNT / BOOKLN_API_PASSWORD 有效"
+                "接口登录失败，请确认 .env 或环境变量中 BOOKLN_API_ACCOUNT / BOOKLN_API_PASSWORD 有效"
             )
 
     def query_detail(self, question_id: Any, id_sign: str) -> dict[str, Any]:

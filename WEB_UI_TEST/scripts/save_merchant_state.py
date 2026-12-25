@@ -1,5 +1,5 @@
 # save_merchant_state.py
-"""使用 .env 中的商家后台测试账号自动登录，并保存商家后台登录态 state_merchant.json。"""
+"""使用 .env 或环境变量中的商家后台测试账号自动登录，并保存商家后台登录态 state_merchant.json。"""
 import os
 import sys
 from pathlib import Path
