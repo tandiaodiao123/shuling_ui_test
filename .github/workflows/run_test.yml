@@ -34,8 +34,8 @@ jobs:
 
     # 4. 还原你的 state.json 登录状态（用前面教的 GitHub Secrets）
     - name: Setup Playwright State
-      run: echo '${{ secrets.PLAYWRIGHT_STATE }}' > state.json
+      run: echo '${{ secrets.PLAYWRIGHT_STATE }}' > WEB_UI_TEST/state.json
 
     # 5. 运行你的测试代码
     - name: Run tests
-      run: pytest shuling_ui_test.py -v
+      run: pytest WEB_UI_TEST/tests/test_shuling_ui.py -v

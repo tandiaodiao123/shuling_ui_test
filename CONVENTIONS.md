@@ -8,19 +8,28 @@
 
 ```
 shuling_ui_test/
-├── config.py             # 环境、URL、角色、超时集中配置
-├── conftest.py           # 全局 fixture（登录态、page、context）
-├── save_state.py         # 人工登录并保存 state.json（不用于测试）
-├── verify_state.py       # 校验 state.json 是否仍有效
-├── shuling_ui_test.py    # 历史主流程用例，保留兼容
-├── tests/
-│   ├── web/              # Web 用例，test_<模块>_<功能>.py
-│   └── h5/               # H5 用例（移动模拟）
-├── pages/                # 页面对象，一个页面一个文件
-├── utils/                # 公共方法：iframe、新标签页、等待、数据
-├── docs/                 # 报告模板等文档
+├── config.py             # 仓库共享配置（环境变量解析 / 根目录 .env / Web 配置）
+├── .env.example          # Web / H5 共享环境变量模板
+├── requirements.txt      # Web / H5 共享依赖
+├── pytest.ini            # 仓库根 pytest 配置（可一次性收集两端用例）
+├── CONVENTIONS.md        # 本文件
 ├── COVERAGE.md           # 用例 ID → 文件 → 函数 映射
-└── reports/              # 运行产物，不入库
+├── WEB_UI_TEST/          # Web 自动化
+│   ├── conftest.py       # Web fixture（登录态、merchant_page）
+│   ├── pytest.ini        # 仅跑 Web 的 pytest 配置
+│   ├── tests/            # Web 用例，test_<模块>_<功能>.py
+│   ├── utils/            # Web 公共方法：iframe、新标签页、等待、登录、数据
+│   ├── scripts/          # 登录态维护、状态校验、题目合成查询命令行
+│   ├── docs/             # 报告模板与异步合成测试流程
+│   └── state*.json       # 运行时登录态（不入库）
+└── H5_UI_TEST/           # 移动端 H5 自动化
+    ├── conftest.py       # H5 fixture（共享页面、失败截图）
+    ├── settings.py       # H5 配置（复用根 config.py）
+    ├── core/             # 基类、浏览器会话、登录态异常
+    ├── pages/            # H5 页面对象
+    ├── tests/            # H5 用例
+    ├── scripts/          # 预览、扫码登录、导出 storageState
+    └── artifacts/        # 运行产物，不入库
 ```
 
 演进规则：**只有同一页面/方法被第二个文件复用时**，才抽到 `pages/` 或 `utils/`。不提前造框架，不为“整洁”重构已有脚本。
@@ -76,12 +85,13 @@ workbench.wait_for_load_state("domcontentloaded")
 
 ## 5. 登录态
 
-- 云协同 `state.json` 由 `save_state.py` 人工登录生成；代码只引用 `config.STATE_FILE`。
-- 云协同缺失时明确报错并提示人工执行 `save_state.py`，**不自动登录、不代填验证码**。
+- 云协同 `state.json` 由 `WEB_UI_TEST/scripts/save_state.py` 人工登录生成；代码只引用 `config.STATE_FILE`。
+- 云协同缺失时明确报错并提示人工执行 `WEB_UI_TEST/scripts/save_state.py`，**不自动登录、不代填验证码**。
 - 禁止在代码、配置、注释、提交中出现 cookie、token、手机号、密码、验证码。
 - `state.json` 不入库（见 `.gitignore`）。
 - 商家后台（daily）入口配置在 `config.py` 的 `MERCHANT_*`；测试账号/密码放仓库根目录 `.env`（已被 `.gitignore` 忽略，模板见 `.env.example`），禁止提交 `.env` 与 `state_merchant.json`。
-- 商家后台 `state_merchant.json` 由 `save_merchant_state.py` 使用 `.env`/环境变量中的测试账号自动登录生成；`conftest.py` 的 `merchant_page` 缺失或失效时会自动重新登录并刷新该文件（2026-12-21 大喜明确提供账号密码用于自动化脚本）。测试正文不得出现明文账号密码。
+- 商家后台 `state_merchant.json` 由 `WEB_UI_TEST/scripts/save_merchant_state.py` 使用 `.env`/环境变量中的测试账号自动登录生成；`WEB_UI_TEST/conftest.py` 的 `merchant_page` 缺失或失效时会自动重新登录并刷新该文件（2026-12-21 大喜明确提供账号密码用于自动化脚本）。测试正文不得出现明文账号密码。
+- H5 登录态、移动端配置与根目录 `.env` 共用加载；H5 专属配置在 `H5_UI_TEST/settings.py`。
 
 ## 6. 用例隔离
 
@@ -91,7 +101,7 @@ workbench.wait_for_load_state("domcontentloaded")
 
 ## 7. 测试数据
 
-- 数据集中放 `tests/data/` 或 `utils/data.py`，不散落魔法字符串。
+- 数据集中放 `tests/data/` 或 `utils/data.py`，不散落魔法字符串（Web 在 `WEB_UI_TEST/`，H5 在 `H5_UI_TEST/`）。
 - 新建数据带可识别前缀（如 `QA_AUTO_`）；需求允许时在使用后清理。
 - 不操作与本次任务无关的业务数据；涉及删除、提交只对测试数据做。
 
@@ -122,18 +132,18 @@ pytest --collect-only -q
 ## 11. 商家后台验证
 
 - 需求只要提及「商家」相关场景（如商家后台入口、待商家选题、讲题制作状态、已选题量/剩余题量、商家额度、商家侧提交与回读等），必须实地调用商家后台验证，不得仅凭主站或云协同侧的表现下结论。
-- 商家后台（daily）登录入口：`config.MERCHANT_LOGIN_URL`（`https://www-daily.bookln.cn/home/login.html`），登录态与云协同分开，走 `MERCHANT_STATE_FILE` 与既有 `utils/merchant_auth` / `conftest.merchant_page`，不另建登录机制、不写明文账号密码。
+- 商家后台（daily）登录入口：`config.MERCHANT_LOGIN_URL`（`https://www-daily.bookln.cn/home/login.html`），登录态与云协同分开，走 `MERCHANT_STATE_FILE` 与既有 `WEB_UI_TEST/utils/merchant_auth` / `WEB_UI_TEST/conftest.merchant_page`，不另建登录机制、不写明文账号密码。
 - 商家侧涉及入口、筛选项、额度文案、弹窗、写操作等逐项点开核对，留页面截图 + 对应 network 证据；不以「元素存在」冒充验证通过。
 - 需求同时覆盖主站与商家时，两端分别记录账号角色、操作、实际结果与证据，不用一端通过替代另一端；报告与交接中明确标注「商家后台已实测」及账号角色、版本依据、证据位置。
 
 ## 12. 异步任务（题目合成）状态验证
 
-完整流程、触发环节与终态判定表见 `docs/async_synthesis_test_flow.md`，本节只保留硬性约定。
+完整流程、触发环节与终态判定表见 `WEB_UI_TEST/docs/async_synthesis_test_flow.md`，本节只保留硬性约定。
 
 - 拿到测试点先给需要任务产出才能看到结果的条目标 `[合成依赖]`；同一测试点不拆成「触发」和「看结果」两条用例，等待是这条用例内部的步骤。
 - **触发环节固定在标准流水线第 3 步（Playwright MCP 实测）执行到「触发合成」动作时**：① 不带 `--wait` 查一次记录基线 `taskId` → ② UI 触发并截图弹窗 → ③ 接口轮询 → ④ 终态回 UI 验收。接口只用于等待与取证，不替代 UI 验证需求。
 - 题目生成 / 重新合成是异步长任务（可能 20 分钟左右），验证方式固定为：**UI 触发 + 接口轮询等待 + 终态回 UI 验收**。
-- 查询接口：`POST /aiExplainQuestion/queryDetailById.do`（`config.QUESTION_DETAIL_API_URL`），参数 `id`、`idSign`，外加 sign 生成的 `v` / `_nonce` / `_timestamp` / `_sign`；辅助实现见 `utils/question_detail_api.py`，命令行入口 `query_question_status.py`。
+- 查询接口：`POST /aiExplainQuestion/queryDetailById.do`（`config.QUESTION_DETAIL_API_URL`），参数 `id`、`idSign`，外加 sign 生成的 `v` / `_nonce` / `_timestamp` / `_sign`；辅助实现见 `WEB_UI_TEST/utils/question_detail_api.py`，命令行入口 `WEB_UI_TEST/scripts/query_question_status.py`。
 - `id` / `idSign` 从题目编辑页地址栏 URL 提取（`page.url` / `location.href` → `extract_question_params`），`idSign` 原样使用，不手工拼接签名。
 - 判据：`workflowStatus == 5` 为处理中；非 5 为不在处理中。**非 5 不等于成功**，终态还需结合 `taskState.finalState`、各节点 `state` / `errMsg` 与页面实际展示判断（helper 的 `classify_terminal_state` 给出 success / failed / pending / unknown）。
 - 轮询：30 秒起、60 秒封顶、总超时 30 分钟，记录「时间戳 + taskId + workflowStatus」时间线；不挂 UI 等 20 分钟，不用固定 sleep。`--wait` 必须传 `--previous-task-id`（触发前基线），旧 taskId 未变化时继续等待，避免新任务未落库就误判完成；用 `--json` + `--save-timeline` 留证。
